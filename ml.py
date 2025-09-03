@@ -5,7 +5,6 @@ from catboost import CatBoostRegressor
 import warnings
 
 warnings.filterwarnings('ignore')
-import kaggle_evaluation.mitsui_inference_server
 
 NUM_TARGET_COLUMNS = 424
 
@@ -41,8 +40,8 @@ class ModelManager:
             return
 
         try:
-            train_pl = pl.read_csv('/kaggle/input/mitsui-commodity-prediction-challenge/train.csv')
-            train_labels_pl = pl.read_csv('/kaggle/input/mitsui-commodity-prediction-challenge/train_labels.csv')
+            train_pl = pl.read_csv('YOUR_DATA_PATH/train.csv')
+            train_labels_pl = pl.read_csv('YOUR_DATA_PATH/train_labels.csv')
 
             train_pl = train_pl.fill_null(strategy='forward').fill_null(strategy='backward').fill_null(0)
 
@@ -61,12 +60,10 @@ class ModelManager:
                 "random_seed": 52
             }
 
-            # Add row index for proper joining
             X_train_with_idx = X_train_enhanced.with_row_count("idx")
             train_labels_with_idx = train_labels_pl.with_row_count("idx")
 
             for target_col in target_cols:
-                # Join on row index and filter non-null targets
                 joined_df = X_train_with_idx.join(
                     train_labels_with_idx.select(["idx", target_col]),
                     on="idx",
@@ -76,7 +73,6 @@ class ModelManager:
                 if len(joined_df) == 0:
                     continue
 
-                # Prepare features and target
                 X_valid = joined_df.drop(["idx", target_col]).to_pandas()
                 y_valid = joined_df.select(target_col).to_pandas().iloc[:, 0]
 
@@ -112,8 +108,6 @@ class ModelManager:
 
         return pl.DataFrame(predictions_dict)
 
-
-# Global model manager instance
 model_manager = ModelManager()
 
 
@@ -124,7 +118,6 @@ def predict(
         label_lags_3_batch: pl.DataFrame,
         label_lags_4_batch: pl.DataFrame,
 ) -> pl.DataFrame:
-    # Pass lag features to model
     lag_dfs = [label_lags_1_batch, label_lags_2_batch, label_lags_3_batch, label_lags_4_batch]
     predictions = model_manager.predict_single(test, lag_dfs)
 
@@ -133,12 +126,3 @@ def predict(
     assert len(predictions.columns) == NUM_TARGET_COLUMNS
 
     return predictions
-
-
-# Inference server setup
-inference_server = kaggle_evaluation.mitsui_inference_server.MitsuiInferenceServer(predict)
-
-if os.getenv('KAGGLE_IS_COMPETITION_RERUN'):
-    inference_server.serve()
-else:
-    inference_server.run_local_gateway(('/kaggle/input/mitsui-commodity-prediction-challenge/',))
