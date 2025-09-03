@@ -11,7 +11,7 @@
 
 ### The model uses CatBoost regression with feature engineering and lag features to predict 424 target variables.
 
-### For detailed data overview and methodology see Data Exploration.
+### For detailed data overview and methodology see [Data Exploration](https://github.com/03LiRiKa03/Mitsui-Commodity-Prediction/wiki/Data-exploration).
 
 ⚠️ **Status**
 
